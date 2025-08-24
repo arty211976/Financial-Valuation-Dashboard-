@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valuation Results - Financial Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        .result-highlight {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .step-card {
+            border-left: 5px solid #667eea;
+            transition: transform 0.3s ease;
+        }
+        .step-card:hover {
+            transform: translateX(5px);
+        }
+        .step-a { border-left-color: #28a745; }
+        .step-b { border-left-color: #17a2b8; }
+        .step-c { border-left-color: #ffc107; }
+        .step-d { border-left-color: #dc3545; }
+        .formula-box {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            border-left: 4px solid #667eea;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            color: #333;
+        }
+        .table-multipliers {
+            background: linear-gradient(45deg, #6f42c1, #e83e8c);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+        }
+        .table-multipliers .metric-value {
+            color: white;
+        }
+        .valuation-results {
+            background: linear-gradient(45deg, #fd7e14, #e83e8c);
+            color: white;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+        }
+        .valuation-results .formula-box {
+            color: #333;
+        }
+        .debug-toggle {
+            cursor: pointer;
+            user-select: none;
+        }
+        .debug-toggle:hover {
+            text-decoration: underline;
+        }
+        .debug-content {
+            display: none;
+        }
+        .debug-content.show {
+            display: block;
+        }
+        .company-header {
+            background: linear-gradient(45deg, #495057, #6c757d);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 30px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        .btn-success {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 30px;
+            font-weight: 600;
+        }
+        .metric-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="main-container p-5">
+                    <!-- Company Header -->
+                    <div class="company-header text-center">
+                        <h1 class="display-5 fw-bold mb-2">
+                            <i class="fas fa-building me-3"></i>
+                            {{ results.input_data.company }}
+                        </h1>
+                        <p class="lead mb-0">
+                            Financial Year End: {{ results.input_data.financial_year_end }}
+                        </p>
+                    </div>
+
+                    <!-- Final Valuation Result -->
+                    <div class="result-highlight">
+                        <h2 class="display-4 fw-bold mb-3">
+                            <i class="fas fa-chart-line me-3"></i>
+                            Final Valuation
+                        </h2>
+                        <div class="metric-value">SGD {{ "%.4f"|format(results.final_valuation) if results.final_valuation else 'N/A' }}</div>
+                        <p class="lead mt-2 mb-0">Company Share Value</p>
+                    </div>
+
+                    <!-- Input Data Summary -->
+                    <div class="card">
+                        <div class="card-header bg-primary text-white">
+                            <h4 class="mb-0">
+                                <i class="fas fa-database me-2"></i>Input Data Summary
+                            </h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <table class="table table-borderless">
+                                        <tr>
+                                            <td><strong>Shareholder Equity:</strong></td>
+                                            <td class="metric-value">SGD {{ "{:,.0f}".format(results.input_data.shareholder_equity_SGD_million) }} million</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Shares Issued:</strong></td>
+                                            <td class="metric-value">{{ "{:,.0f}".format(results.input_data.shares_issued_million) }} million</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                                <div class="col-md-6">
+                                    <table class="table table-borderless">
+                                        <tr>
+                                            <td><strong>Earnings per Share:</strong></td>
+                                            <td class="metric-value">SGD {{ "%.2f"|format(results.input_data.earnings_per_share_SGD) if results.input_data.earnings_per_share_SGD else 'N/A' }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Dividend per Share:</strong></td>
+                                            <td class="metric-value">SGD {{ "%.2f"|format(results.input_data.dividend_per_share_SGD) if results.input_data.dividend_per_share_SGD else 'N/A' }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Investor Return:</strong></td>
+                                            <td class="metric-value">{{ results.input_data.investor_return if results.input_data.investor_return else 'N/A' }}</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Calculation Steps -->
+                    <h3 class="text-center mb-4">
+                        <i class="fas fa-calculator me-2"></i>Calculation Steps
+                    </h3>
+
+                    <!-- Step A: Equity per Share -->
+                    <div class="card step-card step-a">
+                        <div class="card-body">
+                            <h5 class="card-title text-success">
+                                <i class="fas fa-step-forward me-2"></i>Step A: Equity per Share
+                            </h5>
+                            <div class="row align-items-center">
+                                <div class="col-md-8">
+                                    <p class="mb-2">
+                                        <strong>Formula:</strong> Shareholder Equity ÷ Shares Issued
+                                    </p>
+                                    <div class="formula-box">
+                                        {{ "{:,.0f}".format(results.input_data.shareholder_equity_SGD_million) }} million ÷ {{ "{:,.0f}".format(results.input_data.shares_issued_million) }} million = {{ "%.4f"|format(results.step_a_equity_per_share) if results.step_a_equity_per_share else 'N/A' }}
+                                    </div>
+                                </div>
+                                <div class="col-md-4 text-center">
+                                    <div class="metric-value">SGD {{ "%.4f"|format(results.step_a_equity_per_share) if results.step_a_equity_per_share else 'N/A' }}</div>
+                                    <small class="text-muted">Equity per Share</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step B: Payout Ratio -->
+                    <div class="card step-card step-b">
+                        <div class="card-body">
+                            <h5 class="card-title text-info">
+                                <i class="fas fa-step-forward me-2"></i>Step B: Payout Ratio
+                            </h5>
+                            <div class="row align-items-center">
+                                <div class="col-md-8">
+                                    <p class="mb-2">
+                                        <strong>Formula:</strong> Dividend per Share ÷ Earnings per Share
+                                    </p>
+                                    <div class="formula-box">
+                                        {{ "%.2f"|format(results.input_data.dividend_per_share_SGD) if results.input_data.dividend_per_share_SGD else 'N/A' }} ÷ {{ "%.2f"|format(results.input_data.earnings_per_share_SGD) if results.input_data.earnings_per_share_SGD else 'N/A' }} = {{ (results.step_b_payout_ratio * 100)|round(2) if results.step_b_payout_ratio else 'N/A' }}%
+                                    </div>
+                                </div>
+                                <div class="col-md-4 text-center">
+                                    <div class="metric-value">{{ (results.step_b_payout_ratio * 100)|round(2) if results.step_b_payout_ratio else 'N/A' }}%</div>
+                                    <small class="text-muted">Payout Ratio</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step C: ROE -->
+                    <div class="card step-card step-c">
+                        <div class="card-body">
+                            <h5 class="card-title text-warning">
+                                <i class="fas fa-step-forward me-2"></i>Step C: Return on Equity (ROE)
+                            </h5>
+                            <div class="row align-items-center">
+                                <div class="col-md-8">
+                                    <p class="mb-2">
+                                        <strong>Formula:</strong> (Earnings per Share × Shares Issued) ÷ Shareholder Equity
+                                    </p>
+                                    <div class="formula-box">
+                                        ({{ "%.2f"|format(results.input_data.earnings_per_share_SGD) if results.input_data.earnings_per_share_SGD else 'N/A' }} × {{ "{:,.0f}".format(results.input_data.shares_issued_million) }}) ÷ {{ "{:,.0f}".format(results.input_data.shareholder_equity_SGD_million) }} = {{ (results.step_c_roe.decimal * 100)|round(2) if results.step_c_roe and results.step_c_roe.decimal else 'N/A' }}%
+                                    </div>
+                                </div>
+                                <div class="col-md-4 text-center">
+                                    <div class="metric-value">{{ results.step_c_roe.percentage if results.step_c_roe and results.step_c_roe.percentage else 'N/A' }}</div>
+                                    <small class="text-muted">Return on Equity</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step D: Table Multipliers -->
+                    <div class="card step-card step-d">
+                        <div class="card-body">
+                            <h5 class="card-title text-danger">
+                                <i class="fas fa-step-forward me-2"></i>Step D: Table Multipliers
+                            </h5>
+                            <p class="mb-3">
+                                <strong>Extracted from Reference Tables using:</strong><br>
+                                ROE: {{ results.step_c_roe.percentage if results.step_c_roe and results.step_c_roe.percentage else 'N/A' }} | Investor Return: {{ results.input_data.investor_return if results.input_data and results.input_data.investor_return else 'N/A' }}
+                            </p>
+                            
+                            <div class="table-multipliers">
+                                <div class="row text-center">
+                                    <div class="col-md-6">
+                                        <h6 class="mb-2">Table 1 Multiplier</h6>
+                                        <div class="metric-value">{{ "%.4f"|format(results.table_multipliers.table_1_multiplier) if results.table_multipliers and results.table_multipliers.table_1_multiplier else 'N/A' }}</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h6 class="mb-2">Table 2 Multiplier</h6>
+                                        <div class="metric-value">{{ "%.4f"|format(results.table_multipliers.table_2_multiplier) if results.table_multipliers and results.table_multipliers.table_2_multiplier else 'N/A' }}</div>
+                                    </div>
+                                </div>
+                                {% if results.table_multipliers and results.table_multipliers.interpolation_used %}
+                                    <div class="mt-3">
+                                        <small><i class="fas fa-info-circle me-1"></i>Interpolation was used for precise ROE matching</small>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Valuation Calculations -->
+                    <div class="valuation-results">
+                        <h4 class="mb-4">
+                            <i class="fas fa-calculator me-2"></i>Valuation Calculations
+                        </h4>
+                        
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <h6>Table 1 × Equity per Share</h6>
+                                <div class="formula-box">
+                                    {{ "%.4f"|format(results.table_multipliers.table_1_multiplier) if results.table_multipliers and results.table_multipliers.table_1_multiplier else 'N/A' }} × {{ "%.4f"|format(results.step_a_equity_per_share) if results.step_a_equity_per_share else 'N/A' }} = {{ "%.4f"|format(results.valuation_values.valuation_table1) if results.valuation_values and results.valuation_values.valuation_table1 else 'N/A' }}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Table 2 × Equity per Share</h6>
+                                <div class="formula-box">
+                                    {{ "%.4f"|format(results.table_multipliers.table_2_multiplier) if results.table_multipliers and results.table_multipliers.table_2_multiplier else 'N/A' }} × {{ "%.4f"|format(results.step_a_equity_per_share) if results.step_a_equity_per_share else 'N/A' }} = {{ "%.4f"|format(results.valuation_values.valuation_table2) if results.valuation_values and results.valuation_values.valuation_table2 else 'N/A' }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <h5 class="mb-3">Final Valuation Formula</h5>
+                        <div class="formula-box">
+                            ({{ (results.step_b_payout_ratio * 100)|round(2) if results.step_b_payout_ratio else 'N/A' }}% × {{ "%.4f"|format(results.valuation_values.valuation_table1) if results.valuation_values and results.valuation_values.valuation_table1 else 'N/A' }}) + 
+                            ({{ ((1 - results.step_b_payout_ratio) * 100)|round(2) if results.step_b_payout_ratio else 'N/A' }}% × {{ "%.4f"|format(results.valuation_values.valuation_table2) if results.valuation_values and results.valuation_values.valuation_table2 else 'N/A' }}) = 
+                            <strong>{{ "%.4f"|format(results.final_valuation) if results.final_valuation else 'N/A' }}</strong>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="text-center mt-5">
+                        <a href="{{ url_for('index') }}" class="btn btn-primary me-3">
+                            <i class="fas fa-arrow-left me-2"></i>New Calculation
+                        </a>
+                        <a href="{{ url_for('download_results') }}" class="btn btn-success">
+                            <i class="fas fa-download me-2"></i>Download Results
+                        </a>
+                    </div>
+
+                    <!-- Calculation Summary -->
+                    <div class="card mt-4">
+                        <div class="card-header bg-light">
+                            <h5 class="mb-0">
+                                <i class="fas fa-clipboard-list me-2"></i>Calculation Summary
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6>Key Metrics:</h6>
+                                    <ul class="list-unstyled">
+                                        <li><strong>Equity per Share:</strong> SGD {{ "%.4f"|format(results.step_a_equity_per_share) if results.step_a_equity_per_share else 'N/A' }}</li>
+                                        <li><strong>Payout Ratio:</strong> {{ (results.step_b_payout_ratio * 100)|round(2) if results.step_b_payout_ratio else 'N/A' }}%</li>
+                                        <li><strong>ROE:</strong> {{ results.step_c_roe.percentage if results.step_c_roe and results.step_c_roe.percentage else 'N/A' }}</li>
+                                        <li><strong>Investor Return:</strong> {{ results.input_data.investor_return if results.input_data and results.input_data.investor_return else 'N/A' }}</li>
+                                    </ul>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Valuation Results:</h6>
+                                    <ul class="list-unstyled">
+                                        <li><strong>Table 1 Value:</strong> SGD {{ "%.4f"|format(results.valuation_values.valuation_table1) if results.valuation_values and results.valuation_values.valuation_table1 else 'N/A' }}</li>
+                                        <li><strong>Table 2 Value:</strong> SGD {{ "%.4f"|format(results.valuation_values.valuation_table2) if results.valuation_values and results.valuation_values.valuation_table2 else 'N/A' }}</li>
+                                        <li><strong>Final Valuation:</strong> SGD {{ "%.4f"|format(results.final_valuation) if results.final_valuation else 'N/A' }}</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Debug Info (Collapsible) -->
+                    <div class="card mt-4">
+                        <div class="card-header bg-warning text-dark debug-toggle" onclick="toggleDebug()">
+                            <h5 class="mb-0">
+                                <i class="fas fa-bug me-2"></i>Debug Info - Click to Toggle
+                            </h5>
+                        </div>
+                        <div class="card-body debug-content" id="debugContent">
+                            <pre>{{ results | tojson(indent=2) }}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function toggleDebug() {
+            const debugContent = document.getElementById('debugContent');
+            debugContent.classList.toggle('show');
+        }
+    </script>
+</body>
+</html>

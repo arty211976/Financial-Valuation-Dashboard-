@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Valuation Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .form-control, .form-select {
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 30px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        .nav-tabs .nav-link {
+            border: none;
+            border-radius: 10px 10px 0 0;
+            margin-right: 5px;
+            color: #6c757d;
+            font-weight: 500;
+        }
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+        }
+        .alert {
+            border-radius: 10px;
+            border: none;
+        }
+        .example-box {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            border-left: 4px solid #667eea;
+        }
+        .investor-return-section {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        /* Debug section styling */
+        .debug-section .card-header {
+            cursor: pointer;
+        }
+        .debug-section .btn {
+            margin-bottom: 0.5rem;
+        }
+        .debug-section .btn:last-child {
+            margin-bottom: 0;
+        }
+        
+        /* Default value indicator */
+        .default-value-indicator {
+            background: #28a745;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="main-container p-5">
+                    <!-- Header -->
+                    <div class="text-center mb-5">
+                        <h1 class="display-4 fw-bold text-primary mb-3">
+                            <i class="fas fa-chart-line me-3"></i>
+                            Financial Valuation Dashboard
+                        </h1>
+                        <p class="lead text-muted">
+                            Calculate company valuation using advanced financial metrics and reference tables
+                        </p>
+                    </div>
+
+                    <!-- Flash Messages -->
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show" role="alert">
+                                    <i class="fas fa-{{ 'exclamation-triangle' if category == 'error' else 'check-circle' }} me-2"></i>
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <!-- Investor's Required Return -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-success text-white">
+                            <h4 class="mb-0">
+                                <i class="fas fa-percentage me-2"></i>Investor's Required Return
+                            </h4>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-2">Default: 10% (minimum requirement)</p>
+                            <p class="mb-3">Override: Select your preferred return rate from the dropdown</p>
+                            <select class="form-select" id="investor_return" style="max-width: 200px;">
+                                <option value="8">8%</option>
+                                <option value="9">9%</option>
+                                <option value="10" selected>10%</option>
+                                <option value="11">11%</option>
+                                <option value="12">12%</option>
+                                <option value="13">13%</option>
+                                <option value="14">14%</option>
+                            </select>
+                            <small class="text-muted">Select from 8% to 14% (whole numbers only)</small>
+                            <div class="mt-2">
+                                <span class="default-value-indicator" id="default-indicator">Default: 10%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Reference -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">
+                                <i class="fas fa-info-circle me-2"></i>Quick Reference - Required Fields & Constraints
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6 class="fw-bold">📋 Required Field Names:</h6>
+                                    <ul class="list-unstyled">
+                                        <li><code>company</code> - Company name</li>
+                                        <li><code>financial_year_end</code> - Year end date</li>
+                                        <li><code>shareholder_equity_SGD_million</code> - Total equity</li>
+                                        <li><code>shares_issued_million</code> - Total shares</li>
+                                        <li><code>earnings_per_share_SGD</code> - EPS</li>
+                                        <li><code>dividend_per_share_SGD</code> - DPS</li>
+                                    </ul>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="fw-bold">⚠️ Common Mistakes:</h6>
+                                    <ul class="list-unstyled text-danger">
+                                        <li>❌ <code>shares_issued</code> → ✅ <code>shares_issued_million</code></li>
+                                        <li>❌ <code>earning_per_share</code> → ✅ <code>earnings_per_share_SGD</code></li>
+                                        <li>❌ <code>dividend_per_share</code> → ✅ <code>dividend_per_share_SGD</code></li>
+                                        <li>❌ <code>equity</code> → ✅ <code>shareholder_equity_SGD_million</code></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="row mt-3">
+                                <div class="col-md-6">
+                                    <h6 class="fw-bold">🎯 Input Constraints:</h6>
+                                    <ul class="list-unstyled">
+                                        <li><strong>Investor Return:</strong> 8% to 14% (whole numbers only)</li>
+                                        <li><strong>ROE Range:</strong> 5% to 60% (auto-clamped if outside)</li>
+                                        <li><strong>Numbers:</strong> Positive values only</li>
+                                        <li><strong>Dates:</strong> YYYY-MM-DD format</li>
+                                    </ul>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="fw-bold">📊 Validation Rules:</h6>
+                                    <ul class="list-unstyled">
+                                        <li>✅ Field names must match exactly (case-sensitive)</li>
+                                        <li>✅ Use decimal points, not commas</li>
+                                        <li>✅ ROE below 5% → automatically set to 5%</li>
+                                        <li>✅ ROE above 60% → automatically set to 60%</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Input Methods Tabs -->
+                    <ul class="nav nav-tabs mb-4" id="inputTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="json-tab" data-bs-toggle="tab" data-bs-target="#json" 
+                                    type="button" role="tab">
+                                <i class="fas fa-code me-2"></i>JSON Input
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="csv-tab" data-bs-toggle="tab" data-bs-target="#csv" 
+                                    type="button" role="tab">
+                                <i class="fas fa-file-csv me-2"></i>CSV Upload
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="markdown-tab" data-bs-toggle="tab" data-bs-target="#markdown" 
+                                    type="button" role="tab">
+                                <i class="fas fa-edit me-2"></i>Markdown Input
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- Tab Content -->
+                    <div class="tab-content" id="inputTabsContent">
+                        <!-- JSON Input Tab -->
+                        <div class="tab-pane fade show active" id="json" role="tabpanel">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5 class="card-title mb-3">
+                                        <i class="fas fa-code me-2"></i>JSON Company Data
+                                    </h5>
+                                    <form method="POST" action="{{ url_for('calculate') }}">
+                                        <input type="hidden" name="input_method" value="json">
+                                        <input type="hidden" name="investor_return" id="json_investor_return" value="10">
+                                        
+                                        <div class="mb-3">
+                                            <label for="json_input" class="form-label">Company Performance Data (JSON)</label>
+                                            <textarea class="form-control" id="json_input" name="json_input" rows="10" 
+                                                      placeholder="Enter JSON data here..." required></textarea>
+                                        </div>
+                                        
+                                        <div class="example-box mb-3">
+                                            <h6 class="fw-bold mb-2">📋 JSON Template (Copy & Modify):</h6>
+                                            <div class="alert alert-info">
+                                                <strong>Instructions:</strong>
+                                                <ol class="mb-2">
+                                                    <li>Copy the template below</li>
+                                                    <li>Replace the values with your company data</li>
+                                                    <li>Keep the exact field names (don't change them)</li>
+                                                    <li>Ensure all numbers are positive</li>
+                                                </ol>
+                                            </div>
+                                            <pre class="bg-light p-3 rounded border"><code>{
+  "company": "COMPANY_NAME",
+  "financial_year_end": "YYYY-MM-DD",
+  "shareholder_equity_SGD_million": 1000,
+  "shares_issued_million": 100,
+  "earnings_per_share_SGD": 1.00,
+  "dividend_per_share_SGD": 0.50
+}</code></pre>
+                                            
+                                            <div class="mt-3">
+                                                <h6 class="fw-bold">📊 Field Descriptions:</h6>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <ul class="list-unstyled small">
+                                                            <li><strong>company:</strong> Company name (e.g., "SATS", "OCBC")</li>
+                                                            <li><strong>financial_year_end:</strong> Year end date (e.g., "2024-12-31")</li>
+                                                            <li><strong>shareholder_equity_SGD_million:</strong> Total equity in SGD millions</li>
+                                                        </ul>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <ul class="list-unstyled small">
+                                                            <li><strong>shares_issued_million:</strong> Total shares in millions</li>
+                                                            <li><strong>earnings_per_share_SGD:</strong> EPS in SGD</li>
+                                                            <li><strong>dividend_per_share_SGD:</strong> DPS in SGD</li>
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="mt-3">
+                                                <h6 class="fw-bold">⚠️ Important Notes:</h6>
+                                                <ul class="small text-muted">
+                                                    <li>Field names must match exactly (case-sensitive)</li>
+                                                    <li>Numbers should be positive values</li>
+                                                    <li>Use decimal points, not commas (e.g., 1.67 not 1,67)</li>
+                                                    <li>Dates should be in YYYY-MM-DD format</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                        
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-calculator me-2"></i>Calculate Valuation
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CSV Upload Tab -->
+                        <div class="tab-pane fade" id="csv" role="tabpanel">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5 class="card-title mb-3">
+                                        <i class="fas fa-file-csv me-2"></i>CSV File Upload
+                                    </h5>
+                                    <form method="POST" action="{{ url_for('calculate') }}" enctype="multipart/form-data">
+                                        <input type="hidden" name="input_method" value="csv">
+                                        <input type="hidden" name="investor_return" id="csv_investor_return" value="10">
+                                        
+                                        <div class="mb-3">
+                                            <label for="csv_file" class="form-label">Upload CSV File</label>
+                                            <input type="file" class="form-control" id="csv_file" name="csv_file" 
+                                                   accept=".csv" required>
+                                        </div>
+                                        
+                                        <div class="example-box mb-3">
+                                            <h6 class="fw-bold mb-2">📋 CSV Template:</h6>
+                                            <div class="alert alert-info">
+                                                <strong>Instructions:</strong>
+                                                <ol class="mb-2">
+                                                    <li>Create a CSV file with these exact column headers</li>
+                                                    <li>Add your company data in the first row</li>
+                                                    <li>Save as .csv format</li>
+                                                </ol>
+                                            </div>
+                                            <pre class="bg-light p-3 rounded border"><code>company,financial_year_end,shareholder_equity_SGD_million,shares_issued_million,earnings_per_share_SGD,dividend_per_share_SGD
+SATS,2024-12-31,2770,1585.106383,0.03596,0.015</code></pre>
+                                            
+                                            <div class="mt-3">
+                                                <h6 class="fw-bold">📊 Column Descriptions:</h6>
+                                                <ul class="list-unstyled small">
+                                                    <li><strong>company:</strong> Company name</li>
+                                                    <li><strong>financial_year_end:</strong> Year end date (YYYY-MM-DD)</li>
+                                                    <li><strong>shareholder_equity_SGD_million:</strong> Total equity in SGD millions</li>
+                                                    <li><strong>shares_issued_million:</strong> Total shares in millions</li>
+                                                    <li><strong>earnings_per_share_SGD:</strong> EPS in SGD</li>
+                                                    <li><strong>dividend_per_share_SGD:</strong> DPS in SGD</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                        
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-calculator me-2"></i>Calculate Valuation
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Markdown Input Tab -->
+                        <div class="tab-pane fade" id="markdown" role="tabpanel">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5 class="card-title mb-3">
+                                        <i class="fas fa-edit me-2"></i>Markdown/Text Input
+                                    </h5>
+                                    <form method="POST" action="{{ url_for('calculate') }}">
+                                        <input type="hidden" name="input_method" value="markdown">
+                                        <input type="hidden" name="investor_return" id="markdown_investor_return" value="10">
+                                        
+                                        <div class="mb-3">
+                                            <label for="markdown_input" class="form-label">Company Data (Key-Value Format)</label>
+                                            <textarea class="form-control" id="markdown_input" name="markdown_input" rows="10" 
+                                                      placeholder="Enter data in key: value format..." required></textarea>
+                                        </div>
+                                        
+                                        <div class="example-box mb-3">
+                                            <h6 class="fw-bold mb-2">📋 Markdown Template:</h6>
+                                            <div class="alert alert-info">
+                                                <strong>Instructions:</strong>
+                                                <ol class="mb-2">
+                                                    <li>Copy the template below</li>
+                                                    <li>Replace the values with your company data</li>
+                                                    <li>Keep the exact field names (case-sensitive)</li>
+                                                    <li>Use one field per line</li>
+                                                </ol>
+                                            </div>
+                                            <pre class="bg-light p-3 rounded border"><code>Company: COMPANY_NAME
+Financial Year End: YYYY-MM-DD
+Shareholder Equity SGD Million: 1000
+Shares Issued Million: 100
+Earnings Per Share SGD: 1.00
+Dividend Per Share SGD: 0.50</code></pre>
+                                            
+                                            <div class="mt-3">
+                                                <h6 class="fw-bold">📊 Field Descriptions:</h6>
+                                                <ul class="list-unstyled small">
+                                                    <li><strong>Company:</strong> Company name</li>
+                                                    <li><strong>Financial Year End:</strong> Year end date (YYYY-MM-DD)</li>
+                                                    <li><strong>Shareholder Equity SGD Million:</strong> Total equity in SGD millions</li>
+                                                    <li><strong>Shares Issued Million:</strong> Total shares in millions</li>
+                                                    <li><strong>Earnings Per Share SGD:</strong> EPS in SGD</li>
+                                                    <li><strong>Dividend Per Share SGD:</strong> DPS in SGD</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                        
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-calculator me-2"></i>Calculate Valuation
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Information Section -->
+                    <div class="row mt-5">
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h5 class="card-title text-primary">
+                                        <i class="fas fa-info-circle me-2"></i>Calculation Steps
+                                    </h5>
+                                    <ul class="list-unstyled">
+                                        <li class="mb-2"><strong>Step A:</strong> Equity per Share = Shareholder Equity ÷ Shares Issued</li>
+                                        <li class="mb-2"><strong>Step B:</strong> Payout Ratio = Dividend per Share ÷ Earnings per Share</li>
+                                        <li class="mb-2"><strong>Step C:</strong> ROE = Earnings per Share ÷ Equity per Share</li>
+                                        <li class="mb-2"><strong>Step D:</strong> Extract Table 1 & 2 multipliers using ROE and Investor Return</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h5 class="card-title text-primary">
+                                        <i class="fas fa-calculator me-2"></i>Final Valuation Formula
+                                    </h5>
+                                    <p class="mb-2">
+                                        <strong>Final Valuation =</strong><br>
+                                        (Payout Ratio × Table 1 Value × Equity Per Share) +<br>
+                                        ((1-Payout Ratio) × Table 2 Value × Equity Per Share)
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Test Button -->
+                    <div class="card mb-4 debug-section">
+                        <div class="card-header bg-warning text-dark">
+                            <h5 class="mb-0">Debug Test</h5>
+                        </div>
+                        <div class="card-body">
+                            <button type="button" class="btn btn-warning" onclick="testFormSubmission()">
+                                Test Form Submission
+                            </button>
+                            <button type="button" class="btn btn-info ms-2" onclick="verifyInvestorReturnSync()">
+                                Verify Sync
+                            </button>
+                            <button type="button" class="btn btn-success ms-2" onclick="setDefaultInvestorReturn()">
+                                Set Default 10%
+                            </button>
+                            <div id="testResult" class="mt-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Wait for DOM to be ready
+        document.addEventListener('DOMContentLoaded', function() {
+            // Get the main investor return input
+            const mainInvestorReturn = document.getElementById('investor_return');
+            const jsonInvestorReturn = document.getElementById('json_investor_return');
+            const csvInvestorReturn = document.getElementById('csv_investor_return');
+            const markdownInvestorReturn = document.getElementById('markdown_investor_return');
+            
+            // Debug logging
+            console.log('DOM loaded - Investor return elements found:');
+            console.log('Main:', mainInvestorReturn);
+            console.log('JSON:', jsonInvestorReturn);
+            console.log('CSV:', csvInvestorReturn);
+            console.log('Markdown:', markdownInvestorReturn);
+            
+            // Ensure main dropdown has default value selected
+            if (mainInvestorReturn && mainInvestorReturn.value === '') {
+                mainInvestorReturn.value = '10';
+                console.log('Set main dropdown to default 10%');
+            }
+            
+            // Set initial values for all hidden fields
+            const initialValue = mainInvestorReturn ? mainInvestorReturn.value : '10';
+            console.log('Initial value from main dropdown:', initialValue);
+            
+            if (jsonInvestorReturn) jsonInvestorReturn.value = initialValue;
+            if (csvInvestorReturn) csvInvestorReturn.value = initialValue;
+            if (markdownInvestorReturn) markdownInvestorReturn.value = initialValue;
+            
+            console.log('Hidden fields set to:', initialValue);
+            
+            // Sync investor return values across all forms
+            mainInvestorReturn.addEventListener('change', function() {
+                const value = this.value || '10';
+                console.log('Dropdown changed to:', value);
+                
+                if (jsonInvestorReturn) jsonInvestorReturn.value = value;
+                if (csvInvestorReturn) csvInvestorReturn.value = value;
+                if (markdownInvestorReturn) markdownInvestorReturn.value = value;
+                
+                console.log('Hidden fields synced to:', value);
+                
+                // Update default indicator
+                updateDefaultIndicator(value);
+            });
+            
+            // Also sync on input event for better compatibility (though select doesn't have input event)
+            // Keep the input event listener for potential future compatibility
+            mainInvestorReturn.addEventListener('input', function() {
+                const value = this.value || '10';
+                console.log('Dropdown input event:', value);
+                
+                if (jsonInvestorReturn) jsonInvestorReturn.value = value;
+                if (csvInvestorReturn) csvInvestorReturn.value = value;
+                if (markdownInvestorReturn) markdownInvestorReturn.value = value;
+                
+                // Update default indicator
+                updateDefaultIndicator(value);
+            });
+            
+            // Function to update default indicator
+            function updateDefaultIndicator(value) {
+                const indicator = document.getElementById('default-indicator');
+                if (indicator) {
+                    if (value === '10') {
+                        indicator.textContent = 'Default: 10%';
+                        indicator.style.background = '#28a745'; // Green for default
+                    } else {
+                        indicator.textContent = `Custom: ${value}%`;
+                        indicator.style.background = '#007bff'; // Blue for custom
+                    }
+                }
+            }
+            
+            // Initialize indicator
+            updateDefaultIndicator(initialValue);
+            
+            // Auto-populate example data
+            document.getElementById('json_input').addEventListener('focus', function() {
+                if (!this.value) {
+                    this.value = `{
+  "company": "OCBC",
+  "financial_year_end": "2024-12-31",
+  "shareholder_equity_SGD_million": 57616,
+  "shares_issued_million": 18096,
+  "earnings_per_share_SGD": 1.67,
+  "dividend_per_share_SGD": 1.01
+}`;
+                }
+            });
+            
+            document.getElementById('markdown_input').addEventListener('focus', function() {
+                if (!this.value) {
+                    this.value = `Company: OCBC
+Financial Year End: 2024-12-31
+Shareholder Equity SGD Million: 57616
+Shares Issued Million: 18096
+Earnings Per Share SGD: 1.67
+Dividend Per Share SGD: 1.01`;
+                }
+            });
+            
+            // Add form submission logging
+            document.querySelectorAll('form').forEach(form => {
+                form.addEventListener('submit', function(e) {
+                    console.log('Form submission started');
+                    console.log('Form action:', this.action);
+                    console.log('Form method:', this.method);
+                    
+                    // Log form data
+                    const formData = new FormData(this);
+                    console.log('Form data:');
+                    for (let [key, value] of formData.entries()) {
+                        console.log(`  ${key}: ${value}`);
+                    }
+                    
+                    // Check if JSON input has content
+                    const jsonInput = this.querySelector('[name="json_input"]');
+                    if (jsonInput) {
+                        console.log('JSON input content:', jsonInput.value);
+                        if (!jsonInput.value.trim()) {
+                            e.preventDefault();
+                            alert('Please enter JSON data before submitting');
+                            return false;
+                        }
+                    }
+                    
+                    console.log('Form submission proceeding...');
+                });
+            });
+        });
+        
+        // Test function for debugging
+        window.testFormSubmission = function() {
+            console.log('Test function called');
+            
+            // Test basic form data
+            const jsonInput = document.getElementById('json_input');
+            const investorReturn = document.getElementById('investor_return');
+            
+            console.log('JSON Input:', jsonInput ? jsonInput.value : 'NOT FOUND');
+            console.log('Investor Return:', investorReturn ? investorReturn.value : 'N/A');
+            
+            // Test investor return synchronization
+            const jsonInvestorReturn = document.getElementById('json_investor_return');
+            const csvInvestorReturn = document.getElementById('csv_investor_return');
+            const markdownInvestorReturn = document.getElementById('markdown_investor_return');
+            
+            console.log('Hidden field values:');
+            console.log('  JSON form:', jsonInvestorReturn ? jsonInvestorReturn.value : 'NOT FOUND');
+            console.log('  CSV form:', csvInvestorReturn ? csvInvestorReturn.value : 'NOT FOUND');
+            console.log('  Markdown form:', markdownInvestorReturn ? markdownInvestorReturn.value : 'NOT FOUND');
+            
+            // Test form submission simulation
+            const form = document.querySelector('form');
+            if (form) {
+                console.log('Form found:', form);
+                console.log('Form action:', form.action);
+                console.log('Form method:', form.method);
+                
+                // Create test data
+                const testData = {
+                    company: "TEST",
+                    financial_year_end: "2024-12-31",
+                    shareholder_equity_SGD_million: 1000,
+                    shares_issued_million: 100,
+                    earnings_per_share_SGD: 1.0,
+                    dividend_per_share_SGD: 0.5
+                };
+                
+                console.log('Test data:', testData);
+                
+                // Show result
+                document.getElementById('testResult').innerHTML = `
+                    <div class="alert alert-info">
+                        <strong>Test Results:</strong><br>
+                        JSON Input Length: ${jsonInput ? jsonInput.value.length : 0}<br>
+                        Investor Return: ${investorReturn ? investorReturn.value : 'N/A'}<br>
+                        Form Action: ${form.action}<br>
+                        Form Method: ${form.method}<br><br>
+                        <strong>Hidden Field Sync:</strong><br>
+                        JSON Form: ${jsonInvestorReturn ? jsonInvestorReturn.value : 'N/A'}<br>
+                        CSV Form: ${csvInvestorReturn ? csvInvestorReturn.value : 'N/A'}<br>
+                        Markdown Form: ${markdownInvestorReturn ? markdownInvestorReturn.value : 'N/A'}
+                    </div>
+                `;
+            } else {
+                console.log('No form found');
+                document.getElementById('testResult').innerHTML = '<div class="alert alert-danger">No form found!</div>';
+            }
+        };
+        
+        // Function to verify investor return synchronization
+        window.verifyInvestorReturnSync = function() {
+            const mainInvestorReturn = document.getElementById('investor_return');
+            const jsonInvestorReturn = document.getElementById('json_investor_return');
+            const csvInvestorReturn = document.getElementById('csv_investor_return');
+            const markdownInvestorReturn = document.getElementById('markdown_investor_return');
+            
+            const mainValue = mainInvestorReturn ? mainInvestorReturn.value : 'NOT FOUND';
+            const jsonValue = jsonInvestorReturn ? jsonInvestorReturn.value : 'NOT FOUND';
+            const csvValue = csvInvestorReturn ? csvInvestorReturn.value : 'NOT FOUND';
+            const markdownValue = markdownInvestorReturn ? markdownInvestorReturn.value : 'NOT FOUND';
+            
+            console.log('=== INVESTOR RETURN SYNCHRONIZATION CHECK ===');
+            console.log('Main Dropdown:', mainValue);
+            console.log('JSON Form:', jsonValue);
+            console.log('CSV Form:', csvValue);
+            console.log('Markdown Form:', markdownValue);
+            
+            const allMatch = mainValue === jsonValue && jsonValue === csvValue && csvValue === markdownValue;
+            console.log('All values match:', allMatch);
+            
+            if (!allMatch) {
+                console.warn('SYNCHRONIZATION ISSUE DETECTED!');
+                // Force sync
+                if (mainInvestorReturn && mainInvestorReturn.value) {
+                    const value = mainInvestorReturn.value;
+                    if (jsonInvestorReturn) jsonInvestorReturn.value = value;
+                    if (csvInvestorReturn) csvInvestorReturn.value = value;
+                    if (markdownInvestorReturn) markdownInvestorReturn.value = value;
+                    console.log('Forced synchronization to:', value);
+                }
+            }
+            
+            return allMatch;
+        };
+
+        // Function to set default investor return
+        window.setDefaultInvestorReturn = function() {
+            const mainInvestorReturn = document.getElementById('investor_return');
+            if (mainInvestorReturn) {
+                mainInvestorReturn.value = '10';
+                console.log('Set main dropdown to default 10%');
+            }
+            const jsonInvestorReturn = document.getElementById('json_investor_return');
+            if (jsonInvestorReturn) jsonInvestorReturn.value = '10';
+            const csvInvestorReturn = document.getElementById('csv_investor_return');
+            if (csvInvestorReturn) csvInvestorReturn.value = '10';
+            const markdownInvestorReturn = document.getElementById('markdown_investor_return');
+            if (markdownInvestorReturn) markdownInvestorReturn.value = '10';
+            console.log('All hidden investor return fields set to default 10%');
+            
+            // Update visual indicator
+            const indicator = document.getElementById('default-indicator');
+            if (indicator) {
+                indicator.textContent = 'Default: 10%';
+                indicator.style.background = '#28a745';
+            }
+        };
+    </script>
+</body>
+</html>

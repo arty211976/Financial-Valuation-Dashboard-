@@ -1,0 +1,69 @@
+# Financial Valuation Dashboard Requirements
+# Python 3.8+ required
+
+# Core Dependencies
+Flask==2.3.3
+Werkzeug==2.3.7
+pandas==2.3.0
+numpy==2.3.1
+python-dotenv==1.1.1
+gunicorn==21.2.0
+
+# CSV Processing
+openpyxl==3.1.2
+
+# Development Dependencies
+pytest==7.4.0
+pytest-flask==1.2.0
+
+# ========================================
+# INPUT CONSTRAINTS & VALIDATION
+# ========================================
+
+# Investor Required Return: 8% to 14% (whole numbers only)
+# ROE Range: 5% to 60% (auto-clamped if outside range)
+# Field Names: Must match exactly (case-sensitive)
+# Numbers: Positive values only, use decimal points
+# Dates: YYYY-MM-DD format
+
+# ========================================
+# SETUP AND RUNNING INSTRUCTIONS
+# ========================================
+
+# STEP 1: Create Virtual Environment (if not exists)
+# python -m venv venv
+
+# STEP 2: Activate Virtual Environment
+# Windows PowerShell:
+#   Scripts\Activate.ps1
+# Windows Command Prompt:
+#   Scripts\activate.bat
+# Linux/Mac:
+#   source Scripts/activate
+
+# STEP 3: Install Dependencies
+# pip install -r requirements_dashboard.txt
+
+# STEP 4: Run Dashboard
+# Scripts\python.exe dashboard.py
+
+# STEP 5: Access Dashboard
+# Open browser: http://127.0.0.1:5000
+
+# ========================================
+# VIRTUAL ENVIRONMENT COMMANDS
+# ========================================
+
+# Activate: Scripts\Activate.ps1
+# Deactivate: deactivate
+# Install: pip install package_name
+# List: pip list
+# Update: pip install --upgrade package_name
+
+# ========================================
+# TROUBLESHOOTING
+# ========================================
+
+# If "ModuleNotFoundError": Ensure venv is activated
+# If "Port already in use": Change port in dashboard.py
+# If "Permission denied": Run PowerShell as Administrator
